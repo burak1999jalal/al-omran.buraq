@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <!-- منع التكبير والتصغير تماماً على الهواتف الذكية -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>حفظ سورة آل عمران | المبرمج براق جلال</title>
+
+    <!-- خطوط عربية أصيلة وخط قرآني واضح -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                        quran: ['Amiri Quran', 'Amiri', 'serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* منع الزوم إن والزوم أوت وسحب الصفحة بشكل صارم */
+        html, body {
+            touch-action: manipulation;
+            -ms-touch-action: manipulation;
+            overscroll-behavior-y: none;
+            -webkit-text-size-adjust: 100%;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* السماح بتحديد النص القرآني فقط عند الحاجة */
+        .quran-text {
+            font-family: 'Amiri Quran', 'Amiri', serif;
+            line-height: 2.35;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* إخفاء شريط التمرير مع إبقاء التمرير سلساً */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* تأثير التمويه لوضع اختبار الحفظ */
+        .blur-ayah {
+            filter: blur(7px);
+            opacity: 0.45;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .blur-ayah.revealed {
+            filter: blur(0);
+            opacity: 1;
+        }
+
+        /* زخرفة رقم الآية */
+        .ayah-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 2rem;
+            height: 2rem;
+            padding: 0 0.35rem;
+            border-radius: 9999px;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin: 0 0.3rem;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-black dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col justify-between">
+
+    <!-- حاوية التطبيق الرئيسية المصممة بمقاس الهاتف المثالي -->
+    <div id="app" class="w-full max-w-md mx-auto flex-1 flex flex-col bg-white dark:bg-zinc-950 shadow-2xl sm:my-4 sm:rounded-3xl sm:border sm:border-slate-200 dark:sm:border-zinc-800 overflow-hidden relative">
+
+        <!-- الشريط العلوي الثابت (Header) -->
+        <header class="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-slate-100 dark:border-zinc-800 px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-800 flex items-center justify-center text-white shadow-md shadow-emerald-600/20">
+                        <!-- أيقونة المصحف -->
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">سورة آل عمران</h1>
+                        <p class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">خطة 40 يوماً • 5 آيات يومياً</p>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم السريعة (الوضع الليلي/النهاري + خريطة الأيام) -->
+                <div class="flex items-center gap-2">
+                    <button id="daysGridBtn" onclick="toggleDaysModal()" aria-label="جدول الأيام" class="p-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-zinc-800 transition active:scale-95">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                        </svg>
+                    </button>
+                    <button id="themeToggleBtn" onclick="toggleTheme()" aria-label="تبديل المظهر" class="p-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 text-slate-700 dark:text-amber-400 hover:bg-emerald-50 dark:hover:bg-zinc-800 transition active:scale-95">
+                        <!-- أيقونة الشمس (تظهر في الوضع الليلي) -->
+                        <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <!-- أيقونة القمر (تظهر في الوضع النهاري) -->
+                        <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط التقدم العام في السورة (200 آية) -->
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-900">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                    <span class="text-slate-500 dark:text-zinc-400 font-medium">إنجاز السورة الكاملة</span>
+                    <span id="progressText" class="font-bold text-emerald-600 dark:text-emerald-400">0 / 200 آية (0%)</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 dark:bg-zinc-900 rounded-full overflow-hidden">
+                    <div id="progressBar" class="h-full bg-gradient-to-l from-emerald-500 to-emerald-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- شريط التنقل بين الأيام (Day Selector) -->
+        <div class="bg-slate-50 dark:bg-zinc-900/60 px-4 py-3 border-b border-slate-100 dark:border-zinc-800/80">
+            <div class="flex items-center justify-between gap-2">
+                <button id="prevDayBtn" onclick="changeDay(-1)" class="p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-slate-200 disabled:opacity-40 active:scale-95 transition shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+
+                <div onclick="toggleDaysModal()" class="flex-1 text-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl py-2 px-3 cursor-pointer shadow-sm active:scale-[0.99] transition">
+                    <div class="flex items-center justify-center gap-2">
+                        <span id="dayBadge" class="text-sm font-extrabold text-slate-900 dark:text-white">اليوم 1 من 40</span>
+                        <span id="dayStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-bold">قيد الحفظ</span>
+                    </div>
+                    <p id="ayahRangeText" class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">الآيات: 1 - 5</p>
+                </div>
+
+                <button id="nextDayBtn" onclick="changeDay(1)" class="p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-slate-200 disabled:opacity-40 active:scale-95 transition shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- شريط أدوات مساعدة الحفظ (اختبار الإخفاء + الاستماع الكامل + حجم الخط) -->
+            <div class="grid grid-cols-3 gap-2 mt-3">
+                <button id="testModeBtn" onclick="toggleTestMode()" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 transition active:scale-95">
+                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                    </svg>
+                    <span id="testModeLabel">اختبار الحفظ</span>
+                </button>
+
+                <button id="playAllBtn" onclick="togglePlayAllDay()" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 transition active:scale-95">
+                    <svg id="playAllIcon" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span id="playAllLabel">استماع للـ 5</span>
+                </button>
+
+                <button onclick="cycleFontSize()" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 transition active:scale-95">
+                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/>
+                    </svg>
+                    <span id="fontSizeLabel">حجم الخط: وسط</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- منطقة عرض الآيات الخمس (Main Content) -->
+        <main id="versesContainer" class="flex-1 px-4 py-4 space-y-3.5 overflow-y-auto no-scrollbar">
+            <!-- شاشة التحميل المبدئية -->
+            <div id="loadingState" class="flex flex-col items-center justify-center py-16 text-center">
+                <div class="w-12 h-12 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin mb-4"></div>
+                <p class="text-sm font-bold text-slate-700 dark:text-slate-200">جاري تحميل آيات سورة آل عمران...</p>
+                <p class="text-xs text-slate-400 mt-1">يتم حفظ السورة على هاتفك لتعمل بدون إنترنت</p>
+            </div>
+        </main>
+
+        <!-- زر إتمام حفظ اليوم -->
+        <div class="px-4 pt-2 pb-3 bg-white dark:bg-zinc-950 border-t border-slate-100 dark:border-zinc-900">
+            <button id="completeDayBtn" onclick="toggleDayComplete()" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-lg">
+                <!-- يتم تحديث المحتوى برمجياً -->
+            </button>
+        </div>
+
+        <!-- تذييل التطبيق مع اسم المبرمج براق جلال -->
+        <footer class="bg-slate-50 dark:bg-zinc-900/90 border-t border-slate-100 dark:border-zinc-800/80 py-3 px-4 text-center">
+            <p class="text-xs text-slate-500 dark:text-zinc-400 font-medium">
+                تطوير وتصميم المبرمج:
+                <span class="font-extrabold text-emerald-700 dark:text-emerald-400">براق جلال</span>
+            </p>
+        </footer>
+
+        <!-- نافذة خريطة الـ 40 يوماً (Modal) -->
+        <div id="daysModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white dark:bg-zinc-950 w-full max-w-md rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 dark:border-zinc-800 max-h-[82vh] flex flex-col shadow-2xl">
+                <div class="p-4 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900 dark:text-white">جدول الحفظ (40 يوماً)</h2>
+                        <p class="text-xs text-slate-500 dark:text-zinc-400">اختر اليوم للانتقال مباشرة إلى آياته الخمس</p>
+                    </div>
+                    <button onclick="toggleDaysModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-zinc-900 text-slate-600 dark:text-slate-300">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div id="daysGrid" class="p-4 grid grid-cols-4 gap-2.5 overflow-y-auto no-scrollbar">
+                    <!-- يتم توليد 40 يوماً هنا -->
+                </div>
+            </div>
+        </div>
+
+        <!-- إشعار عائم (Toast Notification) بديل لـ alert() -->
+        <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-2">
+            <div id="toastContent" class="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-bold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap">
+                تم الحفظ بنجاح
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * تطبيق حفظ سورة آل عمران (200 آية مقسمة على 40 يوماً - 5 آيات لكل يوم)
+         * تطوير وتصميم: المبرمج براق جلال
+         */
+
+        // الثوابت ومفاتيح التخزين المحلي
+        const SURAH_NUMBER = 3; // سورة آل عمران
+        const TOTAL_AYAHS = 200;
+        const AYAHS_PER_DAY = 5;
+        const TOTAL_DAYS = TOTAL_AYAHS / AYAHS_PER_DAY; // 40 يوماً
+
+        const STORAGE_KEYS = {
+            SURAH_DATA: 'ali_imran_surah_v1',
+            COMPLETED_DAYS: 'ali_imran_completed_days_v1',
+            CURRENT_DAY: 'ali_imran_current_day_v1',
+            THEME: 'ali_imran_theme_v1',
+            FONT_SIZE: 'ali_imran_font_size_v1',
+            REPEAT_COUNTS: 'ali_imran_repeats_v1'
+        };
+
+        // حالة التطبيق
+        let state = {
+            ayahs: [], // مصفوفة تحتوي على 200 آية
+            currentDay: 1, // من 1 إلى 40
+            completedDays: [], // مصفوفة أرقام الأيام المحفوظة
+            testMode: false, // وضع إخفاء الآيات لاختبار الحفظ
+            fontSizeIndex: 1, // 0: صغير، 1: وسط، 2: كبير
+            repeatCounts: {}, // عداد التكرار لكل آية { ayahNumber: count }
+            playingAyahNumber: null, // رقم الآية التي يتم تشغيلها صوتياً حالياً
+            isPlayingAll: false // هل يتم تشغيل الآيات الخمس بالتتابع
+        };
+
+        const FONT_SIZES = [
+            { label: 'صغير', class: 'text-xl' },
+            { label: 'وسط', class: 'text-2xl' },
+            { label: 'كبير', class: 'text-3xl' }
+        ];
+
+        // مشغل الصوت للآيات
+        const audioPlayer = new Audio();
+
+        // منع إيماءات التكبير باللمس المزدوج أو القرص (Pinch-to-zoom)
+        document.addEventListener('gesturestart', function (e) {
+            e.preventDefault();
+        });
+        document.addEventListener('dblclick', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        // تهيئة التطبيق عند التحميل
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadUserPreferences();
+            await loadSurahData();
+            renderApp();
+        });
+
+        // تحميل تفضيلات المستخدم (المظهر، اليوم الحالي، الأيام المحفوظة)
+        function loadUserPreferences() {
+            // المظهر (داكن أو فاتح)
+            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            // اليوم الحالي
+            const savedDay = parseInt(localStorage.getItem(STORAGE_KEYS.CURRENT_DAY), 10);
+            if (savedDay >= 1 && savedDay <= TOTAL_DAYS) {
+                state.currentDay = savedDay;
+            }
+
+            // الأيام المكتملة
+            try {
+                const savedCompleted = JSON.parse(localStorage.getItem(STORAGE_KEYS.COMPLETED_DAYS));
+                if (Array.isArray(savedCompleted)) {
+                    state.completedDays = savedCompleted;
+                }
+            } catch (e) {
+                state.completedDays = [];
+            }
+
+            // حجم الخط
+            const savedFontIdx = parseInt(localStorage.getItem(STORAGE_KEYS.FONT_SIZE), 10);
+            if (!isNaN(savedFontIdx) && FONT_SIZES[savedFontIdx]) {
+                state.fontSizeIndex = savedFontIdx;
+            }
+
+            // عدادات التكرار
+            try {
+                const savedRepeats = JSON.parse(localStorage.getItem(STORAGE_KEYS.REPEAT_COUNTS));
+                if (savedRepeats && typeof savedRepeats === 'object') {
+                    state.repeatCounts = savedRepeats;
+                }
+            } catch (e) {
+                state.repeatCounts = {};
+            }
+        }
+
+        // جلب نص سورة آل عمران كاملة (200 آية) وتخزينها محلياً للعمل أوفلاين
+        async function loadSurahData() {
+            const cached = localStorage.getItem(STORAGE_KEYS.SURAH_DATA);
+            if (cached) {
+                try {
+                    const parsed = JSON.parse(cached);
+                    if (Array.isArray(parsed) && parsed.length === TOTAL_AYAHS) {
+                        state.ayahs = parsed;
+                        return;
+                    }
+                } catch (e) {
+                    console.warn('إعادة جلب السورة بسبب تلف التخزين المؤقت');
+                }
+            }
+
+            // الجلب من API القرآن الكريم الموثوق (AlQuran Cloud - الرسم العثماني)
+            try {
+                const response = await fetch('https://api.alquran.cloud/v1/surah/3/quran-uthmani');
+                const data = await response.json();
+                if (data && data.code === 200 && data.data && Array.isArray(data.data.ayahs)) {
+                    state.ayahs = data.data.ayahs.map(a => ({
+                        number: a.number, // الرقم العام في المصحف (مطلوب للصوت)
+                        numberInSurah: a.numberInSurah, // رقم الآية في آل عمران (1 - 200)
+                        text: a.text
+                    }));
+                    localStorage.setItem(STORAGE_KEYS.SURAH_DATA, JSON.stringify(state.ayahs));
+                } else {
+                    throw new Error('بيانات غير مكتملة');
+                }
+            } catch (error) {
+                // خطة بديلة من مصدر ثانٍ في حال تعذر المصدر الأول
+                try {
+                    const fallbackRes = await fetch('https://cdn.jsdelivr.net/npm/quran-json@3.1.2/dist/chapters/3.json');
+                    const fallbackData = await fallbackRes.json();
+                    if (fallbackData && Array.isArray(fallbackData.verses)) {
+                        // الرقم العام لأول آية في سورة آل عمران هو 294
+                        state.ayahs = fallbackData.verses.map(v => ({
+                            number: 293 + v.id,
+                            numberInSurah: v.id,
+                            text: v.text
+                        }));
+                        localStorage.setItem(STORAGE_KEYS.SURAH_DATA, JSON.stringify(state.ayahs));
+                    }
+                } catch (err2) {
+                    document.getElementById('loadingState').innerHTML = `
+                        <div class="p-6 text-center">
+                            <p class="text-rose-600 font-bold mb-2">تعذر تحميل السورة لأول مرة</p>
+                            <p class="text-xs text-slate-500 mb-4">يرجى التأكد من اتصالك بالإنترنت لمرة واحدة فقط ليتم حفظ السورة على جهازك.</p>
+                            <button onclick="location.reload()" class="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold">إعادة المحاولة</button>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // تبديل الوضع الليلي والنهاري
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+            showToast(isDark ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️');
+        }
+
+        // تغيير اليوم الحالي (+1 أو -1)
+        function changeDay(delta) {
+            stopAudio();
+            const newDay = state.currentDay + delta;
+            if (newDay >= 1 && newDay <= TOTAL_DAYS) {
+                state.currentDay = newDay;
+                localStorage.setItem(STORAGE_KEYS.CURRENT_DAY, state.currentDay);
+                renderApp();
+                // التمرير للأعلى بسلاسة
+                document.getElementById('versesContainer').scrollTop = 0;
+            }
+        }
+
+        // الانتقال ليوم محدد من الشبكة
+        function selectDay(day) {
+            stopAudio();
+            state.currentDay = day;
+            localStorage.setItem(STORAGE_KEYS.CURRENT_DAY, state.currentDay);
+            toggleDaysModal(false);
+            renderApp();
+            document.getElementById('versesContainer').scrollTop = 0;
+        }
+
+        // وضع اختبار الحفظ (تمويه الآيات)
+        function toggleTestMode() {
+            state.testMode = !state.testMode;
+            const btn = document.getElementById('testModeBtn');
+            const label = document.getElementById('testModeLabel');
+            if (state.testMode) {
+                btn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40');
+                label.textContent = 'إظهار الآيات';
+                showToast('وضع الاختبار: اضغط على أي آية لكشفها');
+            } else {
+                btn.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40');
+                label.textContent = 'اختبار الحفظ';
+            }
+            renderVerses();
+        }
+
+        // تغيير حجم الخط
+        function cycleFontSize() {
+            state.fontSizeIndex = (state.fontSizeIndex + 1) % FONT_SIZES.length;
+            localStorage.setItem(STORAGE_KEYS.FONT_SIZE, state.fontSizeIndex);
+            document.getElementById('fontSizeLabel').textContent = `حجم الخط: ${FONT_SIZES[state.fontSizeIndex].label}`;
+            renderVerses();
+        }
+
+        // زيادة عداد تكرار الآية
+        function incrementRepeat(ayahNum) {
+            state.repeatCounts[ayahNum] = (state.repeatCounts[ayahNum] || 0) + 1;
+            localStorage.setItem(STORAGE_KEYS.REPEAT_COUNTS, JSON.stringify(state.repeatCounts));
+            const badge = document.getElementById(`repeat-count-${ayahNum}`);
+            if (badge) {
+                badge.textContent = state.repeatCounts[ayahNum];
+            }
+        }
+
+        // تصفير عداد تكرار الآية
+        function resetRepeat(ayahNum, event) {
+            event.stopPropagation();
+            state.repeatCounts[ayahNum] = 0;
+            localStorage.setItem(STORAGE_KEYS.REPEAT_COUNTS, JSON.stringify(state.repeatCounts));
+            const badge = document.getElementById(`repeat-count-${ayahNum}`);
+            if (badge) {
+                badge.textContent = '0';
+            }
+            showToast('تم تصفير عداد التكرار');
+        }
+
+        // تشغيل صوت آية واحدة (بصوت الشيخ مشاري العفاسي)
+        function playSingleAyah(globalAyahNumber, ayahInSurah) {
+            if (state.playingAyahNumber === ayahInSurah && !state.isPlayingAll) {
+                stopAudio();
+                return;
+            }
+            state.isPlayingAll = false;
+            playAudioByGlobalNumber(globalAyahNumber, ayahInSurah);
+        }
+
+        // تشغيل الآيات الخمس لليوم بالتتابع
+        function togglePlayAllDay() {
+            if (state.isPlayingAll) {
+                stopAudio();
+                return;
+            }
+            const dayAyahs = getCurrentDayAyahs();
+            if (!dayAyahs.length) return;
+
+            state.isPlayingAll = true;
+            updatePlayAllButtonUI();
+            let index = 0;
+
+            const playNext = () => {
+                if (!state.isPlayingAll || index >= dayAyahs.length) {
+                    stopAudio();
+                    return;
+                }
+                const current = dayAyahs[index];
+                index++;
+                playAudioByGlobalNumber(current.number, current.numberInSurah, playNext);
+            };
+
+            playNext();
+        }
+
+        function playAudioByGlobalNumber(globalNum, ayahInSurah, onEndedCallback = null) {
+            state.playingAyahNumber = ayahInSurah;
+            updateAudioIconsUI();
+
+            // رابط التلاوة المباشر من شبكة القرآن الإسلامية
+            audioPlayer.src = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalNum}.mp3`;
+            audioPlayer.play().catch(() => {
+                showToast('تعذر تشغيل الصوت، تحقق من الاتصال');
+                stopAudio();
+            });
+
+            audioPlayer.onended = () => {
+                if (onEndedCallback) {
+                    onEndedCallback();
+                } else {
+                    stopAudio();
+                }
+            };
+        }
+
+        function stopAudio() {
+            audioPlayer.pause();
+            audioPlayer.currentTime = 0;
+            state.playingAyahNumber = null;
+            state.isPlayingAll = false;
+            updateAudioIconsUI();
+            updatePlayAllButtonUI();
+        }
+
+        function updatePlayAllButtonUI() {
+            const btn = document.getElementById('playAllBtn');
+            const label = document.getElementById('playAllLabel');
+            if (state.isPlayingAll) {
+                btn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40');
+                label.textContent = 'إيقاف الصوت';
+            } else {
+                btn.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40');
+                label.textContent = 'استماع للـ 5';
+            }
+        }
+
+        function updateAudioIconsUI() {
+            document.querySelectorAll('[data-audio-btn]').forEach(btn => {
+                const num = parseInt(btn.getAttribute('data-audio-btn'), 10);
+                if (num === state.playingAyahNumber) {
+                    btn.classList.add('bg-emerald-600', 'text-white');
+                    btn.classList.remove('bg-slate-100', 'dark:bg-zinc-800', 'text-emerald-700', 'dark:text-emerald-400');
+                } else {
+                    btn.classList.remove('bg-emerald-600', 'text-white');
+                    btn.classList.add('bg-slate-100', 'dark:bg-zinc-800', 'text-emerald-700', 'dark:text-emerald-400');
+                }
+            });
+        }
+
+        // تحديد/إلغاء إتمام حفظ اليوم الحالي
+        function toggleDayComplete() {
+            const idx = state.completedDays.indexOf(state.currentDay);
+            if (idx === -1) {
+                state.completedDays.push(state.currentDay);
+                showToast(`بارك الله فيك! تم إتمام حفظ اليوم ${state.currentDay} 🎉`);
+            } else {
+                state.completedDays.splice(idx, 1);
+                showToast(`تم إلغاء علامة الحفظ لليوم ${state.currentDay}`);
+            }
+            localStorage.setItem(STORAGE_KEYS.COMPLETED_DAYS, JSON.stringify(state.completedDays));
+            renderApp();
+        }
+
+        // الحصول على الآيات الخمس الخاصة باليوم الحالي فقط
+        function getCurrentDayAyahs() {
+            const startIndex = (state.currentDay - 1) * AYAHS_PER_DAY;
+            const endIndex = startIndex + AYAHS_PER_DAY;
+            return state.ayahs.slice(startIndex, endIndex);
+        }
+
+        // تحديث واجهة المستخدم بالكامل
+        function renderApp() {
+            if (!state.ayahs.length) return;
+
+            // 1. تحديث شريط التقدم الكلي
+            const completedCount = state.completedDays.length * AYAHS_PER_DAY;
+            const percentage = Math.round((completedCount / TOTAL_AYAHS) * 100);
+            document.getElementById('progressText').textContent = `${completedCount} / ${TOTAL_AYAHS} آية (${percentage}%)`;
+            document.getElementById('progressBar').style.width = `${percentage}%`;
+
+            // 2. تحديث معلومات اليوم الحالي
+            const startAyah = (state.currentDay - 1) * AYAHS_PER_DAY + 1;
+            const endAyah = startAyah + AYAHS_PER_DAY - 1;
+            const isCompleted = state.completedDays.includes(state.currentDay);
+
+            document.getElementById('dayBadge').textContent = `اليوم ${state.currentDay} من ${TOTAL_DAYS}`;
+            document.getElementById('ayahRangeText').textContent = `الآيات: ${startAyah} - ${endAyah}`;
+            document.getElementById('fontSizeLabel').textContent = `حجم الخط: ${FONT_SIZES[state.fontSizeIndex].label}`;
+
+            const statusPill = document.getElementById('dayStatusPill');
+            if (isCompleted) {
+                statusPill.textContent = 'تم الحفظ ✓';
+                statusPill.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold';
+            } else {
+                statusPill.textContent = 'قيد الحفظ';
+                statusPill.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-bold';
+            }
+
+            // 3. تحديث أزرار التنقل
+            document.getElementById('prevDayBtn').disabled = state.currentDay === 1;
+            document.getElementById('nextDayBtn').disabled = state.currentDay === TOTAL_DAYS;
+
+            // 4. تحديث زر إتمام الحفظ السفلي
+            const completeBtn = document.getElementById('completeDayBtn');
+            if (isCompleted) {
+                completeBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800';
+                completeBtn.innerHTML = `
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <span>تم حفظ آيات اليوم ${state.currentDay} (اضغط للتعديل)</span>
+                `;
+            } else {
+                completeBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] bg-gradient-to-l from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white shadow-lg shadow-emerald-600/25';
+                completeBtn.innerHTML = `
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>إتمام حفظ الـ 5 آيات لليوم ${state.currentDay}</span>
+                `;
+            }
+
+            // 5. عرض الآيات الخمس
+            renderVerses();
+        }
+
+        // بناء بطاقات الآيات الخمس لليوم المحدد
+        function renderVerses() {
+            const container = document.getElementById('versesContainer');
+            const dayAyahs = getCurrentDayAyahs();
+            const fontSizeClass = FONT_SIZES[state.fontSizeIndex].class;
+
+            let html = '';
+
+            // إظهار البسملة في اليوم الأول فقط (بداية سورة آل عمران)
+            if (state.currentDay === 1) {
+                html += `
+                    <div class="text-center py-2.5 px-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50">
+                        <p class="quran-text text-xl text-emerald-900 dark:text-emerald-300 font-bold">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                    </div>
+                `;
+            }
+
+            dayAyahs.forEach((ayah) => {
+                // تنظيف البسملة المدمجة مع الآية الأولى إن وجدت في المصدر
+                let cleanText = ayah.text;
+                if (ayah.numberInSurah === 1) {
+                    cleanText = cleanText.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '').replace(/^بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\s*/, '');
+                }
+
+                const repeatCount = state.repeatCounts[ayah.numberInSurah] || 0;
+                const blurClass = state.testMode ? 'blur-ayah' : '';
+
+                html += `
+                    <div class="bg-white dark:bg-zinc-900/90 rounded-2xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm transition-all">
+                        <!-- رأس بطاقة الآية: رقم الآية + أزرار الصوت والتكرار -->
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-zinc-800/80">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-lg">
+                                <span>الآية</span>
+                                <span>${ayah.numberInSurah}</span>
+                            </span>
+
+                            <div class="flex items-center gap-2">
+                                <!-- عداد التكرار للحفظ -->
+                                <button onclick="incrementRepeat(${ayah.numberInSurah})" oncontextmenu="resetRepeat(${ayah.numberInSurah}, event)" title="اضغط لزيادة عداد التكرار" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-slate-200 text-xs font-bold active:scale-90 transition">
+                                    <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    <span>تكرار: <b id="repeat-count-${ayah.numberInSurah}" class="text-emerald-600 dark:text-emerald-400">${repeatCount}</b></span>
+                                </button>
+
+                                <!-- زر الاستماع للآية -->
+                                <button data-audio-btn="${ayah.numberInSurah}" onclick="playSingleAyah(${ayah.number}, ${ayah.numberInSurah})" aria-label="استماع للآية" class="p-2 rounded-xl bg-slate-100 dark:bg-zinc-800 text-emerald-700 dark:text-emerald-400 active:scale-90 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- نص الآية القرآنية -->
+                        <p onclick="this.classList.toggle('revealed')" class="quran-text ${fontSizeClass} text-slate-900 dark:text-slate-100 text-right ${blurClass}">
+                            ${cleanText}
+                            <span class="ayah-badge bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">${ayah.numberInSurah}</span>
+                        </p>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            updateAudioIconsUI();
+        }
+
+        // فتح وإغلاق نافذة جدول الـ 40 يوماً
+        function toggleDaysModal(forceState) {
+            const modal = document.getElementById('daysModal');
+            const isHidden = modal.classList.contains('hidden');
+            const shouldShow = typeof forceState === 'boolean' ? forceState : isHidden;
+
+            if (shouldShow) {
+                renderDaysGrid();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        // توليد شبكة الـ 40 يوماً داخل النافذة المنبثقة
+        function renderDaysGrid() {
+            const grid = document.getElementById('daysGrid');
+            let html = '';
+
+            for (let day = 1; day <= TOTAL_DAYS; day++) {
+                const startAyah = (day - 1) * AYAHS_PER_DAY + 1;
+                const endAyah = startAyah + AYAHS_PER_DAY - 1;
+                const isCompleted = state.completedDays.includes(day);
+                const isCurrent = state.currentDay === day;
+
+                let cardStyle = 'bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-slate-200';
+                if (isCompleted) {
+                    cardStyle = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300';
+                }
+                if (isCurrent) {
+                    cardStyle += ' ring-2 ring-emerald-600 dark:ring-emerald-400';
+                }
+
+                html += `
+                    <button onclick="selectDay(${day})" class="p-2.5 rounded-2xl border ${cardStyle} flex flex-col items-center justify-center text-center transition active:scale-95">
+                        <span class="text-xs font-extrabold">يوم ${day}</span>
+                        <span class="text-[10px] opacity-75 mt-0.5">${startAyah}-${endAyah}</span>
+                        ${isCompleted ? '<span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">✓</span>' : ''}
+                    </button>
+                `;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        // إظهار رسالة إشعار سريعة بدلاً من alert()
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const content = document.getElementById('toastContent');
+            content.textContent = message;
+
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2400);
+        }
+    </script>
+</body>
+</html>
